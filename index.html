@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Melvor Idle Companion</title>
+<meta name="claude:search" content="A personal tracker for Melvor Idle characters. Add a character per save slot, set skill levels across all 25 skills, keep a goals checklist with progress targets, and jot freeform notes. Looks like a game roster screen with orange and pastel-yellow accents on a clean light background. Also called a Melvor character roster or idle-game save tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#e8720c;
+    --primary-dark:#b2550a;
+    --primary-light:#ffe3c2;
+    --secondary:#ffe793;
+    --secondary-dark:#caa63a;
+    --bg:#f3f1ea00;
+    --bg-page:#17181c;
+    --surface:#202126;
+    --surface-sunken:#17181c;
+    --text:#e9eaee;
+    --text-muted:#9196a1;
+    --border:#34363c;
+    --good:#3dbd6c;
+    --warn:#d98a0b;
+    --danger:#e35656;
+    --danger-bg:#3a1f1f;
+    --font-display:'Roboto Condensed', 'Roboto', sans-serif;
+    --font-body:'Roboto', system-ui, sans-serif;
+    --radius:14px;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg-page);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;}
+  button{font-family:inherit;}
+  ::selection{background:var(--secondary);color:var(--primary-dark);}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* ---------- layout shell ---------- */
+  .app-shell{max-width:980px;margin:0 auto;padding:20px 20px 64px;}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 18px;background:var(--primary);border-radius:0 0 var(--radius) var(--radius);
+    color:#fff; margin:-20px 0 22px; box-shadow:0 4px 14px -6px rgba(178,85,10,.45);
+    position:sticky; top:0; z-index:40;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .crest{
+    width:38px;height:38px;border-radius:10px;background:var(--secondary);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.08);
+  }
+  .brand h1{font-size:21px;letter-spacing:.3px;color:#fff;}
+  .brand .sub{font-size:11.5px;color:var(--primary-light);font-weight:500;letter-spacing:.4px;text-transform:uppercase;}
+  .topbar-actions{display:flex;gap:8px;}
+
+  .btn{
+    appearance:none;border:none;cursor:pointer;border-radius:10px;
+    font-weight:700;font-size:14px;padding:9px 16px;transition:transform .12s, box-shadow .12s, background .15s;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:#fff;color:var(--primary-dark);}
+  .btn-primary:hover{background:var(--secondary);}
+  .btn-ghost{background:rgba(255,255,255,.14);color:#fff;}
+  .btn-ghost:hover{background:rgba(255,255,255,.24);}
+  .btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .btn-outline:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-sm{padding:6px 11px;font-size:12.5px;border-radius:8px;}
+  .btn-danger{background:var(--danger-bg);color:var(--danger);}
+  .btn-danger:hover{background:#f6d4d4;}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:8px;background:var(--surface-sunken);color:var(--text-muted);}
+  .btn-icon:hover{color:var(--text);background:#2c2d33;}
+
+  /* ---------- overview / roster ---------- */
+  .roster-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .roster-head h2{font-size:19px;}
+  .roster-head p{margin:2px 0 0;color:var(--text-muted);font-size:13.5px;}
+  .roster-sort-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--text-muted);}
+  .roster-sort-label select{font-size:12.5px;}
+  .roster-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(230px,1fr));gap:14px;}
+
+  .char-card{
+    appearance:none;-webkit-appearance:none;
+    background:#e7e8ec;border:1px solid #d3d5db;border-radius:var(--radius);
+    padding:16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;
+    transition:box-shadow .15s, border-color .15s, transform .12s;
+  }
+  .char-card:hover{box-shadow:0 10px 22px -12px rgba(0,0,0,.6);border-color:var(--primary);transform:translateY(-2px);}
+  .char-card-top{display:flex;align-items:center;gap:11px;}
+  .avatar{
+    width:46px;height:46px;border-radius:50%;flex:none;
+    background:linear-gradient(145deg, var(--secondary), var(--primary));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:18px;
+    font-family:var(--font-display);
+  }
+  .char-card-name{font-size:16.5px;font-weight:700;color:#24262b;}
+  .char-card-meta{font-size:12px;color:#6c7280;}
+  .char-card-active{font-size:12px;color:var(--primary-dark);background:var(--primary-light);border-radius:8px;padding:5px 9px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .char-card-active b{font-weight:700;}
+  .char-card-action-line{font-size:12px;color:var(--text-muted);padding:0 2px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-4px;}
+  .char-card-etc-line{font-size:12px;color:var(--primary-dark);background:var(--primary-light);border-radius:8px;padding:5px 9px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .char-card-etc-line.overdue{background:#fde68a;color:#991b1b;font-weight:700;}
+  .stat-row{display:flex;gap:14px;font-size:12.5px;color:var(--text-muted);}
+  .stat-row b{color:var(--text);font-weight:700;}
+  .mini-progress{height:6px;border-radius:4px;background:var(--surface-sunken);overflow:hidden;}
+  .mini-progress > span{display:block;height:100%;background:var(--primary);border-radius:4px;}
+
+  .empty-state{
+    border:2px dashed var(--border);border-radius:var(--radius);padding:40px 20px;text-align:center;color:var(--text-muted);
+  }
+  .empty-state .big{font-size:34px;margin-bottom:6px;}
+
+  /* ---------- character detail ---------- */
+  .detail-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  .detail-sticky-header{position:sticky;top:var(--topbar-h, 78px);z-index:35;background:var(--bg-page);padding-top:8px;padding-bottom:2px;}
+  .back-link{display:flex;align-items:center;gap:6px;color:var(--text-muted);font-weight:600;font-size:13.5px;cursor:pointer;background:none;border:none;padding:6px 2px;}
+  .back-link:hover{color:var(--primary-dark);}
+  .detail-name-row{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;}
+  .detail-name-row .avatar{width:52px;height:52px;font-size:20px;}
+  .name-edit{
+    font-family:var(--font-display);font-size:24px;font-weight:700;border:none;background:transparent;
+    border-bottom:2px solid transparent;padding:2px 2px;color:var(--text);min-width:120px;flex:1;
+  }
+  .name-edit:hover{border-bottom-color:var(--border);}
+  .name-edit:focus{outline:none;border-bottom-color:var(--primary);}
+  .detail-actions{display:flex;gap:8px;margin-left:auto;align-items:center;}
+  .mode-badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:3px 9px;border-radius:20px;background:var(--secondary);color:var(--primary-dark);}
+  .mode-select{border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12.5px;font-weight:700;color:var(--text);background:var(--surface);}
+  .char-card-mode{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:2px 8px;border-radius:20px;background:var(--secondary);color:var(--primary-dark);display:inline-block;}
+
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 20px;margin-bottom:16px;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .section-head h3{font-size:15.5px;display:flex;align-items:center;gap:8px;}
+  .section-head .count-pill{background:var(--secondary);color:var(--primary-dark);font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:20px;}
+  .section-sub{font-size:12px;color:var(--text-muted);margin-top:-8px;margin-bottom:12px;}
+
+  /* skills */
+  .skills-col-header{display:flex;align-items:center;gap:9px;padding:0 10px;margin-top:14px;margin-bottom:6px;}
+  .skills-col-header:first-of-type{margin-top:2px;}
+  .skill-group-inline{flex:0 1 25%;min-width:60px;max-width:140px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);}
+  .skills-col-header-label{flex:1 1 220px;min-width:150px;max-width:320px;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);}
+  .skill-etc-header{flex:0 1 165px;min-width:121px;max-width:187px;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);}
+  .skill-level-header{width:60px;flex:none;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);}
+  .mastery-cell{width:50px;flex:none;display:flex;align-items:center;justify-content:center;}
+  .mastery-header{width:50px;flex:none;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.2px;color:var(--text-muted);line-height:1.1;white-space:nowrap;overflow:visible;}
+  .active-skill-cell{width:42px;flex:none;display:flex;align-items:center;justify-content:center;}
+  .active-skill-header{width:42px;flex:none;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1px;color:var(--text-muted);line-height:1.1;white-space:nowrap;overflow:visible;}
+  .skill-todo-header{width:34px;flex:none;text-align:center;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.2px;color:var(--text-muted);line-height:1.1;white-space:nowrap;overflow:visible;}
+  .skill-group-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:14px 0 8px;}
+  .skill-group-label:first-child{margin-top:0;}
+  .skills-grid{display:grid;grid-template-columns:1fr;gap:9px;}
+  .skill-row{
+    display:flex;align-items:center;gap:9px;background:var(--surface-sunken);border:1px solid var(--border);
+    border-radius:10px;padding:8px 10px;
+  }
+  .skill-row.combat{background:#2a2016;border-color:#5a3c1f;}
+  .skill-icon{width:26px;height:26px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:#fff;background:var(--primary);}
+  .skill-row.combat .skill-icon{background:var(--danger);}
+  .skill-name{flex:0 1 25%;font-size:13px;font-weight:600;min-width:60px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .skill-level-input{
+    width:60px;text-align:center;border:1px solid var(--border);border-radius:7px;padding:4px 4px;
+    font-weight:700;font-size:13px;color:var(--primary);background:var(--surface);
+  }
+  .skill-level-input:focus{outline:2px solid var(--primary);outline-offset:1px;}
+  .skill-level-label{font-size:9.5px;font-weight:800;color:var(--text-muted);letter-spacing:.3px;flex:none;}
+  .active-skill-toggle{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:var(--border);cursor:pointer;font-size:10px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;}
+  .active-skill-toggle:hover{border-color:var(--primary);color:var(--primary);}
+  .active-skill-toggle.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .skill-row.active-working{border-color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary);}
+  .skill-action-list{flex:1 1 220px;min-width:150px;max-width:320px;border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:12px;color:var(--text);background:var(--surface);}
+  .skill-action-list::placeholder{color:var(--text-muted);}
+  .skill-etc-cell{flex:0 1 165px;min-width:121px;max-width:187px;border:1px solid var(--border);border-radius:7px;padding:5px 9px;font-size:11.5px;color:var(--text-muted);background:var(--surface);text-align:center;}
+  .skill-etc-cell::placeholder{color:var(--text-muted);}
+  .skill-etc-cell.overdue{background:#fde68a;border-color:#f2b705;color:#991b1b;font-weight:700;}
+  .skill-row.maxed{background:#15261c;border-color:var(--good);}
+  .skill-row.maxed .skill-level-input{color:var(--good);background:#15261c;border-color:var(--good);}
+  .skill-row.maxed .skill-level-label{color:var(--good);}
+  .mastery-toggle{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;padding:0;}
+  .mastery-toggle:hover{border-color:var(--secondary-dark);color:var(--secondary-dark);}
+  .mastery-toggle.complete{background:var(--secondary);border-color:var(--secondary-dark);color:var(--primary-dark);}
+  .skill-remove{opacity:0;width:20px;height:20px;border:none;background:none;color:var(--text-muted);cursor:pointer;flex:none;font-size:14px;line-height:1;}
+  .skill-row:hover .skill-remove{opacity:1;}
+  .skill-remove:hover{color:var(--danger);}
+  .skill-add-todo{
+    flex:none;width:22px;height:22px;border-radius:6px;border:1px dashed var(--primary);background:var(--surface);
+    color:var(--primary);font-size:13px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .skill-add-todo:hover{background:var(--secondary);border-style:solid;}
+  .skill-todo-wrap{position:relative;display:flex;flex:none;width:34px;align-items:center;justify-content:center;}
+  .skill-todo-badge{
+    position:absolute;top:-6px;right:-6px;min-width:15px;height:15px;padding:0 3px;border-radius:999px;
+    background:var(--danger);color:#fff;font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;
+    box-shadow:0 0 0 2px var(--surface-sunken);
+  }
+  .skill-row.combat .skill-todo-badge{box-shadow:0 0 0 2px #2a2016;}
+  .add-skill-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .add-skill-row input{flex:1;min-width:140px;}
+
+  /* goals */
+  .goal-item{border:1px solid var(--border);border-radius:11px;padding:11px 13px;margin-bottom:9px;background:var(--surface-sunken);transition:border-color .12s, background .12s;}
+  .goal-item.done{background:#15261c;border-color:#2b4a39;}
+  .goal-item[draggable="true"]{cursor:grab;}
+  .goal-item.dragging{opacity:.45;}
+  .goal-item.drag-over{border-color:var(--primary);background:var(--primary-light);}
+  .goal-drag-handle{flex:none;color:var(--text-muted);font-size:13px;line-height:1;letter-spacing:-2px;cursor:grab;padding:0 1px;user-select:none;}
+  .goal-drag-handle:hover{color:var(--text);}
+  .goal-top{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+  .goal-check{
+    width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex:none;cursor:pointer;background:#fff;
+    display:flex;align-items:center;justify-content:center;color:transparent;font-size:12px;font-weight:900;
+  }
+  .goal-check.checked{background:var(--good);border-color:var(--good);color:#fff;}
+  .goal-complete-btn{
+    flex:none;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:11.5px;font-weight:700;
+    padding:5px 11px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  }
+  .goal-complete-btn:hover{border-color:var(--good);color:var(--good);}
+  .goal-complete-btn.done{background:var(--good);border-color:var(--good);color:#fff;}
+  .goal-complete-btn.done:hover{opacity:.9;}
+  .completed-toggle{
+    display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--text-muted);font-size:12.5px;font-weight:700;
+    cursor:pointer;padding:9px 2px 4px;width:100%;text-align:left;
+  }
+  .completed-toggle:hover{color:var(--text);}
+  .completed-list{margin-top:2px;}
+  .goal-text{
+    flex:1;border:none;background:transparent;font-size:14.5px;font-weight:600;padding:2px 0;min-width:0;
+  }
+  .goal-item.done .goal-text{text-decoration:line-through;color:var(--text-muted);}
+  .goal-text:focus{outline:none;}
+  .goal-nums{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-muted);flex:none;}
+  .goal-num-input{width:62px;border:1px solid var(--border);border-radius:7px;padding:3px 6px;text-align:center;font-weight:700;color:var(--text);}
+  .goal-progress-row{display:flex;align-items:center;gap:9px;}
+  .goal-progress-track{flex:1;height:7px;border-radius:4px;background:#e7e9ee;overflow:hidden;}
+  .goal-progress-fill{display:block;height:100%;border-radius:4px;background:var(--primary);transition:width .2s;}
+  .goal-item.done .goal-progress-fill{background:var(--good);}
+  .goal-pct{font-size:11.5px;font-weight:700;color:var(--text-muted);width:34px;text-align:right;flex:none;}
+  .goal-link-badge{
+    flex:none;font-size:11px;font-weight:700;color:var(--primary-dark);background:var(--primary-light);
+    padding:2px 8px;border-radius:20px;white-space:nowrap;
+  }
+  .goal-num-input.linked{background:var(--surface-sunken);color:var(--text-muted);cursor:not-allowed;}
+  .goal-unlink{flex:none;border:none;background:none;color:var(--text-muted);font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 2px;}
+  .goal-unlink:hover{color:var(--danger);}
+  .goal-nums-linked{gap:5px;}
+  .goal-target-label{font-size:11px;color:var(--text-muted);font-weight:600;}
+  .add-goal-row{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;}
+  .add-goal-row input[type="text"]{flex:2;min-width:160px;}
+  .add-goal-row input[type="number"]{width:84px;}
+
+  .goal-etc-toggle{flex:none;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+  .goal-etc-toggle:hover{border-color:var(--primary);color:var(--primary);}
+  .goal-etc-toggle.open{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark);}
+  .goal-etc-panel{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px 11px;border-radius:9px;background:var(--surface);border:1px dashed var(--border);}
+  .goal-etc-fields{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+  .goal-etc-field{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-muted);font-weight:600;}
+  .goal-etc-field input{width:96px;}
+  .goal-etc-result-item{font-size:12.5px;color:var(--text);padding-bottom:7px;}
+  .goal-etc-result-item b{color:var(--primary-dark);}
+  .goal-etc-manual-row{display:flex;flex-wrap:wrap;gap:10px;padding-top:6px;border-top:1px solid var(--border);}
+  .goal-etc-manual-row input[type="datetime-local"]{width:210px;}
+
+  /* milestones */
+  .milestone-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:11px;padding:11px 14px;margin-bottom:9px;background:var(--surface-sunken);transition:background .12s, border-color .12s, opacity .12s;}
+  .milestone-row.achieved{background:#15261c;border-color:#2b4a39;}
+  .milestone-row.locked{opacity:.5;}
+  .milestone-index{flex:none;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text-muted);}
+  .milestone-row.achieved .milestone-index{background:var(--good);border-color:var(--good);color:#fff;}
+  .milestone-label{flex:1 1 230px;min-width:170px;font-size:13.5px;font-weight:700;}
+  .milestone-dur-fields{display:flex;gap:8px;flex-wrap:wrap;}
+  .milestone-dur-field{display:flex;flex-direction:column;gap:2px;font-size:9.5px;font-weight:700;color:var(--text-muted);text-align:center;}
+  .milestone-dur-field input{width:65px;text-align:center;padding:5px 2px;}
+  .milestone-achieve-btn{flex:none;border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:11.5px;font-weight:700;padding:7px 13px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+  .milestone-achieve-btn:hover{border-color:var(--good);color:var(--good);}
+  .milestone-achieve-btn.done{background:var(--good);border-color:var(--good);color:#fff;}
+  .milestone-achieve-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .true-completion-banner{margin-top:4px;padding:13px 14px;border-radius:11px;background:var(--surface-sunken);border:1px dashed var(--border);color:var(--text-muted);font-size:12.5px;font-weight:700;text-align:center;}
+  .true-completion-banner.achieved{background:var(--secondary);color:var(--primary-dark);border-style:solid;border-color:var(--secondary-dark);font-size:14.5px;}
+
+  input[type="text"],input[type="number"],input[type="datetime-local"],textarea{
+    appearance:none;-webkit-appearance:none;
+    border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:13.5px;font-family:inherit;color:var(--text);background:var(--surface-sunken);
+  }
+  input[type="text"]:focus,input[type="number"]:focus,input[type="datetime-local"]:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:0;border-color:var(--primary);}
+
+  textarea#notesArea{width:100%;min-height:120px;resize:vertical;line-height:1.5;}
+
+  /* realm tabs */
+  .realm-tabs{display:flex;gap:8px;margin:0 0 18px;}
+  .realm-tab-btn{appearance:none;border:1.5px solid var(--border);background:var(--surface-sunken);color:var(--text-muted);font-weight:700;font-size:13.5px;padding:9px 18px;border-radius:10px;cursor:pointer;transition:background .15s, border-color .15s, color .15s;}
+  .realm-tab-btn:hover{border-color:var(--primary);color:var(--text);}
+  .realm-tab-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .realm-tab-btn.active[data-realm="abyssal"]{background:#6b3fa0;border-color:#8752c4;}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(20,16,10,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;}
+  .modal{background:var(--surface);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);}
+  .modal h3{margin-bottom:4px;font-size:18px;}
+  .modal p{color:var(--text-muted);font-size:13px;margin:0 0 14px;}
+  .modal input[type="text"]{width:100%;margin-bottom:14px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;}
+  .hidden{display:none !important;}
+
+  .backup-note{font-size:12px;color:var(--text-muted);margin-top:8px;}
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0e0f12;color:#f2f3f5;
+    padding:9px 18px;border-radius:30px;font-size:13px;font-weight:600;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);
+    z-index:80;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+  @media (max-width:560px){
+    .app-shell{padding:14px 12px 48px;}
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="crest">⚔️</div>
+      <div>
+        <h1>Melvor Idle Companion</h1>
+        <div class="sub">Character roster &amp; goals</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="backupBtn" title="Backup / restore your data">Backup</button>
+      <button class="btn btn-primary" id="newCharBtn">+ New Character</button>
+    </div>
+  </div>
+
+  <!-- OVERVIEW VIEW -->
+  <div id="overviewView">
+    <div class="roster-head">
+      <div>
+        <h2>Your characters</h2>
+        <p id="rosterSub">Loading…</p>
+      </div>
+      <label class="roster-sort-label">Sort by
+        <select class="mode-select" id="rosterSortSelect">
+          <option value="name">Name</option>
+          <option value="etc">ETC (soonest first)</option>
+        </select>
+      </label>
+    </div>
+    <div class="roster-grid" id="rosterGrid"></div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div id="detailView" class="hidden">
+    <div class="detail-sticky-header">
+      <div class="detail-head">
+        <button class="back-link" id="backBtn">← All characters</button>
+      </div>
+      <div class="detail-head">
+        <div class="detail-name-row">
+          <div class="avatar" id="detailAvatar">?</div>
+          <input type="text" class="name-edit" id="detailNameInput" maxlength="24">
+        </div>
+        <div class="detail-actions">
+          <select class="mode-select" id="detailModeSelect">
+            <option value="Standard">Standard</option>
+            <option value="Hardcore">Hardcore</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Ancient Relics">Ancient Relics</option>
+          </select>
+          <button class="btn btn-danger btn-sm" id="deleteCharBtn">Delete character</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Realm tabs -->
+    <div class="realm-tabs">
+      <button type="button" class="realm-tab-btn" data-realm="normal">Normal Realm</button>
+      <button type="button" class="realm-tab-btn" data-realm="abyssal">Abyssal Realm</button>
+    </div>
+
+    <!-- NORMAL REALM -->
+    <div class="realm-pane" data-realm="normal">
+      <!-- Skills -->
+      <div class="section">
+        <div class="section-head">
+          <h3>🧭 Skills <span class="count-pill" id="skillTotalPill">0</span></h3>
+        </div>
+        <div class="section-sub">Total skill level across all tracked skills. Click a level to edit it.</div>
+        <div class="skills-col-header">
+          <span class="active-skill-header" title="The skill you're actively working on">Active</span>
+          <div class="skill-group-inline">Combat</div>
+          <span class="skill-level-header">Level</span>
+          <span class="mastery-header" title="Combat skills have no Mastery"></span>
+          <span class="skills-col-header-label">Action List</span>
+          <span class="skill-etc-header" title="Estimated time to completion">ETC</span>
+          <button class="skill-remove" style="visibility:hidden" tabindex="-1">✕</button>
+          <span class="skill-todo-header">+ To-do</span>
+        </div>
+        <div class="skills-grid" id="combatSkillsGrid"></div>
+        <div class="skills-col-header">
+          <span class="active-skill-header" title="The skill you're actively working on">Active</span>
+          <div class="skill-group-inline">Skilling</div>
+          <span class="skill-level-header">Level</span>
+          <span class="mastery-header" title="99% Mastery complete">Mastery</span>
+          <span class="skills-col-header-label">Action List</span>
+          <span class="skill-etc-header" title="Estimated time to completion">ETC</span>
+          <button class="skill-remove" style="visibility:hidden" tabindex="-1">✕</button>
+          <span class="skill-todo-header">+ To-do</span>
+        </div>
+        <div class="skills-grid" id="nonCombatSkillsGrid"></div>
+      </div>
+
+      <!-- Goals -->
+      <div class="section">
+        <div class="section-head">
+          <h3>🎯 Goals &amp; to-dos <span class="count-pill" id="goalCountPill">0</span></h3>
+          <select id="goalSkillFilter" class="mode-select"></select>
+        </div>
+        <div class="add-goal-row">
+          <input type="text" id="newGoalText" placeholder="New to-do...">
+          <button class="btn btn-primary btn-sm" id="addGoalBtn">Add</button>
+        </div>
+        <div id="goalsList"></div>
+      </div>
+
+      <!-- Notes -->
+      <div class="section">
+        <div class="section-head"><h3>📝 Notes</h3></div>
+        <textarea id="notesArea" placeholder="Strategy ideas, what to do next session, reminders..."></textarea>
+      </div>
+    </div>
+
+    <!-- ABYSSAL REALM -->
+    <div class="realm-pane hidden" data-realm="abyssal">
+      <!-- Abyssal Skills -->
+      <div class="section">
+        <div class="section-head">
+          <h3>🕳️ Abyssal Skills <span class="count-pill" id="abyssalSkillTotalPill">0</span></h3>
+        </div>
+        <div class="section-sub">Abyssal Level, 0–60 per skill — from the Into the Abyss expansion. Harvesting and Corruption are brand new skills found only here.</div>
+        <div class="skills-col-header">
+          <span class="active-skill-header" title="The skill you're actively working on">Active</span>
+          <div class="skill-group-inline">Combat</div>
+          <span class="skill-level-header">Abyssal Lv</span>
+          <span class="mastery-header"></span>
+          <span class="skills-col-header-label">Action List</span>
+          <span class="skill-etc-header" title="Estimated time to completion">ETC</span>
+          <button class="skill-remove" style="visibility:hidden" tabindex="-1">✕</button>
+          <span class="skill-todo-header">+ To-do</span>
+        </div>
+        <div class="skills-grid" id="abyssalCombatSkillsGrid"></div>
+        <div class="skills-col-header">
+          <span class="active-skill-header" title="The skill you're actively working on">Active</span>
+          <div class="skill-group-inline">Skilling</div>
+          <span class="skill-level-header">Abyssal Lv</span>
+          <span class="mastery-header" title="99% Mastery complete">Mastery</span>
+          <span class="skills-col-header-label">Action List</span>
+          <span class="skill-etc-header" title="Estimated time to completion">ETC</span>
+          <button class="skill-remove" style="visibility:hidden" tabindex="-1">✕</button>
+          <span class="skill-todo-header">+ To-do</span>
+        </div>
+        <div class="skills-grid" id="abyssalNonCombatSkillsGrid"></div>
+      </div>
+
+      <!-- Abyssal Goals -->
+      <div class="section">
+        <div class="section-head">
+          <h3>🎯 Abyssal Goals &amp; to-dos <span class="count-pill" id="abyssalGoalCountPill">0</span></h3>
+          <select id="abyssalGoalSkillFilter" class="mode-select"></select>
+        </div>
+        <div class="add-goal-row">
+          <input type="text" id="newAbyssalGoalText" placeholder="New to-do...">
+          <button class="btn btn-primary btn-sm" id="addAbyssalGoalBtn">Add</button>
+        </div>
+        <div id="abyssalGoalsList"></div>
+      </div>
+
+      <!-- Abyssal Notes -->
+      <div class="section">
+        <div class="section-head"><h3>📝 Abyssal Notes</h3></div>
+        <textarea id="abyssalNotesArea" placeholder="Abyssal strategy ideas, what to do next session, reminders..."></textarea>
+      </div>
+    </div>
+
+    <!-- Milestones -->
+    <div class="section">
+      <div class="section-head"><h3>🏆 Milestones</h3></div>
+      <div class="section-sub">Enter the time the game reports it took you to reach each one. Complete them in order to reach True Completion.</div>
+      <div id="milestonesList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- New character modal -->
+<div class="modal-backdrop hidden" id="newCharModal">
+  <div class="modal">
+    <h3>New character</h3>
+    <p>Give this save slot a name you'll recognize.</p>
+    <input type="text" id="newCharNameInput" maxlength="24" placeholder="e.g. Main, Hardcore #2">
+    <label for="newCharModeInput" style="display:block;font-size:12.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Game mode</label>
+    <select id="newCharModeInput" style="width:100%;margin-bottom:14px;border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:13.5px;font-family:inherit;color:var(--text);background:var(--surface);">
+      <option value="Standard">Standard</option>
+      <option value="Hardcore">Hardcore</option>
+      <option value="Adventure">Adventure</option>
+      <option value="Ancient Relics">Ancient Relics</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" id="cancelNewChar">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="confirmNewChar">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal-backdrop hidden" id="deleteModal">
+  <div class="modal">
+    <h3>Delete this character?</h3>
+    <p id="deleteModalText">This removes all of their skills, goals and notes. This can't be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" id="cancelDelete">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="confirmDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Backup modal -->
+<div class="modal-backdrop hidden" id="backupModal">
+  <div class="modal" style="max-width:460px;">
+    <h3>Backup &amp; restore</h3>
+    <p>Your data lives in your private Supabase database and syncs across any device behind your Cloudflare Access login. Use this to keep a point-in-time copy somewhere safe, or to roll back.</p>
+    <textarea id="backupText" style="width:100%;min-height:110px;font-size:11.5px;font-family:monospace;" readonly></textarea>
+    <div class="backup-note">Paste previously-copied backup text below, then restore. This replaces all current data.</div>
+    <textarea id="restoreText" style="width:100%;min-height:70px;font-size:11.5px;font-family:monospace;margin-top:8px;" placeholder="Paste backup JSON here to restore..."></textarea>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-outline btn-sm" id="closeBackup">Close</button>
+      <button class="btn btn-outline btn-sm" id="copyBackupBtn">Copy my data</button>
+      <button class="btn btn-danger btn-sm" id="restoreBackupBtn">Restore from pasted text</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DEFAULT_COMBAT_SKILLS = ["Attack","Strength","Defence","Hitpoints","Ranged","Magic","Prayer","Slayer"];
+  var DEFAULT_NONCOMBAT_SKILLS = [
+    "Farming","Township","Woodcutting","Fishing","Firemaking","Cooking","Mining","Smithing",
+    "Thieving","Fletching","Crafting","Runecrafting","Herblore","Agility","Summoning",
+    "Astrology","Alt. Magic","Cartography","Archaeology"
+  ];
+  var MAX_LEVEL = 120;
+
+  var ABYSSAL_MAX_LEVEL = 60;
+  var ABYSSAL_COMBAT_SKILLS = DEFAULT_COMBAT_SKILLS.concat(["Corruption"]);
+  var ABYSSAL_NONCOMBAT_SKILLS = DEFAULT_NONCOMBAT_SKILLS.filter(function(n){ return n !== "Cartography" && n !== "Archaeology" && n !== "Alt. Magic"; }).concat(["Harvesting"]);
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  function makeDefaultSkills(){
+    var skills = {};
+    DEFAULT_COMBAT_SKILLS.concat(DEFAULT_NONCOMBAT_SKILLS).forEach(function(name){ skills[name] = 1; });
+    return skills;
+  }
+
+  function makeDefaultAbyssalSkills(){
+    var skills = {};
+    ABYSSAL_COMBAT_SKILLS.concat(ABYSSAL_NONCOMBAT_SKILLS).forEach(function(name){ skills[name] = 0; });
+    return skills;
+  }
+
+  function backfillDefaultSkills(state){
+    state.characters.forEach(function(c){
+      DEFAULT_COMBAT_SKILLS.concat(DEFAULT_NONCOMBAT_SKILLS).forEach(function(name){
+        if(!c.skills.hasOwnProperty(name)) c.skills[name] = 1;
+      });
+      if(c.activeSkill === undefined) c.activeSkill = null;
+    });
+    return state;
+  }
+
+  function backfillAbyssalData(state){
+    var validAbyssalSkillNames = ABYSSAL_COMBAT_SKILLS.concat(ABYSSAL_NONCOMBAT_SKILLS);
+    state.characters.forEach(function(c){
+      if(!c.abyssalSkills) c.abyssalSkills = makeDefaultAbyssalSkills();
+      validAbyssalSkillNames.forEach(function(name){
+        if(!c.abyssalSkills.hasOwnProperty(name)) c.abyssalSkills[name] = 0;
+      });
+      Object.keys(c.abyssalSkills).forEach(function(name){
+        if(validAbyssalSkillNames.indexOf(name) === -1) delete c.abyssalSkills[name];
+      });
+      if(!c.abyssalGoals) c.abyssalGoals = [];
+      c.abyssalGoals.forEach(function(g){
+        if(g.linkedSkill && validAbyssalSkillNames.indexOf(g.linkedSkill) === -1) delete g.linkedSkill;
+      });
+      if(c.abyssalNotes === undefined) c.abyssalNotes = "";
+      if(c.abyssalActiveSkill === undefined) c.abyssalActiveSkill = null;
+      if(c.abyssalActiveSkill && validAbyssalSkillNames.indexOf(c.abyssalActiveSkill) === -1) c.abyssalActiveSkill = null;
+      if(!c.abyssalMastery) c.abyssalMastery = {};
+      Object.keys(c.abyssalMastery).forEach(function(name){
+        if(validAbyssalSkillNames.indexOf(name) === -1) delete c.abyssalMastery[name];
+      });
+      if(!c.activeRealm) c.activeRealm = "normal";
+    });
+    return state;
+  }
+
+  var MILESTONE_DEFS = [
+    {key:"baseGame", label:"Base Game Completion"},
+    {key:"throne", label:"Throne of Herald Expansion Completion"},
+    {key:"atlas", label:"Atlas of Discovery Expansion Completion"},
+    {key:"abyss", label:"Into the Abyss Expansion Completion"}
+  ];
+
+  function makeDefaultMilestoneEntry(){
+    return {achieved:false, years:null, days:null, hours:null, minutes:null, seconds:null};
+  }
+  function makeDefaultMilestones(){
+    var m = {};
+    MILESTONE_DEFS.forEach(function(def){ m[def.key] = makeDefaultMilestoneEntry(); });
+    return m;
+  }
+  function backfillMilestones(state){
+    state.characters.forEach(function(c){
+      if(!c.milestones) c.milestones = makeDefaultMilestones();
+      MILESTONE_DEFS.forEach(function(def){
+        if(!c.milestones[def.key]) c.milestones[def.key] = makeDefaultMilestoneEntry();
+      });
+    });
+    return state;
+  }
+
+  function makeCharacter(name, mode){
+    return {
+      id: uid(),
+      name: name,
+      mode: mode || "Standard",
+      createdAt: Date.now(),
+      skills: makeDefaultSkills(),
+      combatSkillNames: DEFAULT_COMBAT_SKILLS.slice(),
+      mastery: {},
+      activeSkill: null,
+      goals: [],
+      notes: "",
+      milestones: makeDefaultMilestones(),
+      abyssalSkills: makeDefaultAbyssalSkills(),
+      abyssalGoals: [],
+      abyssalNotes: "",
+      abyssalActiveSkill: null,
+      abyssalMastery: {},
+      activeRealm: "normal"
+    };
+  }
+
+  /* ---------------- Supabase-backed persistence ---------------- */
+  var SUPABASE_URL = "https://sjiugccftorhecarfnjo.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_4W-hBAtvv4Vtk5dobFoQcA_UbflTQGs";
+
+  function initSupabase(){
+    return import("https://esm.sh/@supabase/supabase-js@2").then(function(mod){
+      return mod.createClient(SUPABASE_URL, SUPABASE_KEY);
+    });
+  }
+
+  function makeDbAdapter(supabase){
+    return {
+      collection: function(name){
+        return {
+          doc: function(id){
+            return {
+              id: id,
+              set: function(obj){
+                return supabase.from(name).upsert({ id: id, data: obj, updated_at: new Date().toISOString() }).then(function(res){
+                  if(res.error) throw res.error;
+                });
+              },
+              delete: function(){
+                return supabase.from(name).delete().eq("id", id).then(function(res){
+                  if(res.error) throw res.error;
+                });
+              }
+            };
+          },
+          onSnapshot: function(onNext, onError){
+            var cancelled = false;
+            var latestSeq = 0;
+            function loadAndEmit(){
+              var seq = ++latestSeq;
+              supabase.from(name).select("id,data").order("created_at", { ascending: true }).then(function(res){
+                if(cancelled || seq !== latestSeq) return;
+                if(res.error){ if(onError) onError(res.error); return; }
+                onNext(res.data.map(function(r){ return r.data; }));
+              });
+            }
+            loadAndEmit();
+            var channel = supabase.channel("realtime:"+name)
+              .on("postgres_changes", { event: "*", schema: "public", table: name }, function(){ loadAndEmit(); })
+              .subscribe();
+            return function(){ cancelled = true; supabase.removeChannel(channel); };
+          }
+        };
+      }
+    };
+  }
+
+  var state = { characters: [] };
+  var db = null;
+  var saveTimer = null;
+  function persist(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      if(!db) return;
+      state.characters.forEach(function(c){
+        db.collection("characters").doc(c.id).set(c).catch(function(e){
+          console.error(e);
+          showToast("Couldn't save — check your connection");
+        });
+      });
+    }, 150);
+  }
+
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+
+  // ---------- routing ----------
+  var currentCharId = null;
+  var rosterSortMode = "name";
+  var goalFilterSkill = { normal: null, abyssal: null };
+  var goalFilterCharId = null;
+  var goalCompletedExpanded = { normal: false, abyssal: false };
+  var draggedGoalId = null;
+  var etcExpanded = {};
+
+  var REALM_CFG = {
+    normal: {
+      key: "normal",
+      skillsKey: "skills", masteryKey: "mastery", activeSkillKey: "activeSkill",
+      goalsKey: "goals", notesKey: "notes",
+      combatSkills: DEFAULT_COMBAT_SKILLS, noncombatSkills: DEFAULT_NONCOMBAT_SKILLS,
+      maxLevel: MAX_LEVEL, minLevel: 1, showMastery: true,
+      combatGridId: "combatSkillsGrid", noncombatGridId: "nonCombatSkillsGrid",
+      skillTotalPillId: "skillTotalPill",
+      goalsListId: "goalsList", goalFilterId: "goalSkillFilter", goalCountPillId: "goalCountPill",
+      newGoalInputId: "newGoalText", addGoalBtnId: "addGoalBtn",
+      notesAreaId: "notesArea"
+    },
+    abyssal: {
+      key: "abyssal",
+      skillsKey: "abyssalSkills", masteryKey: "abyssalMastery", activeSkillKey: "abyssalActiveSkill",
+      goalsKey: "abyssalGoals", notesKey: "abyssalNotes",
+      combatSkills: ABYSSAL_COMBAT_SKILLS, noncombatSkills: ABYSSAL_NONCOMBAT_SKILLS,
+      maxLevel: ABYSSAL_MAX_LEVEL, minLevel: 0, showMastery: true,
+      combatGridId: "abyssalCombatSkillsGrid", noncombatGridId: "abyssalNonCombatSkillsGrid",
+      skillTotalPillId: "abyssalSkillTotalPill",
+      goalsListId: "abyssalGoalsList", goalFilterId: "abyssalGoalSkillFilter", goalCountPillId: "abyssalGoalCountPill",
+      newGoalInputId: "newAbyssalGoalText", addGoalBtnId: "addAbyssalGoalBtn",
+      notesAreaId: "abyssalNotesArea"
+    }
+  };
+
+  function parseHash(){
+    var h = location.hash || "";
+    var m = h.match(/^#char-(.+)$/);
+    return m ? m[1] : null;
+  }
+
+  function navigateOverview(){
+    location.hash = "";
+  }
+  function navigateChar(id){
+    location.hash = "char-" + id;
+  }
+
+  window.addEventListener("hashchange", render);
+
+  // ---------- rendering: overview ----------
+  function getChar(id){
+    return state.characters.find(function(c){ return c.id === id; });
+  }
+
+  function totalSkillLevel(c){
+    var sum = 0;
+    Object.keys(c.skills).forEach(function(k){ sum += (c.skills[k]||0); });
+    return sum;
+  }
+  function maxPossibleLevel(c){
+    return Object.keys(c.skills).length * MAX_LEVEL;
+  }
+  function goalStatsFor(goalsArr){
+    var done = goalsArr.filter(function(g){ return g.done; }).length;
+    return { done: done, total: goalsArr.length };
+  }
+  function goalStats(c){ return goalStatsFor(c.goals); }
+
+  function firstActiveGoalInGoals(goalsArr, skillName){
+    if(!skillName) return null;
+    return goalsArr.filter(function(x){ return x.linkedSkill === skillName && !x.done; }).sort(function(a,b){ return a.order-b.order; })[0] || null;
+  }
+  function firstActiveGoalForSkill(c, skillName){
+    return firstActiveGoalInGoals(c.goals, skillName);
+  }
+  function firstActionForSkill(c, skillName){
+    var g = firstActiveGoalForSkill(c, skillName);
+    return g ? g.text : "";
+  }
+  function characterActiveSkillInfo(c){
+    if(c.activeSkill) return { realm: "normal", skill: c.activeSkill, goals: c.goals };
+    if(c.abyssalActiveSkill) return { realm: "abyssal", skill: c.abyssalActiveSkill, goals: c.abyssalGoals };
+    return null;
+  }
+
+  var INITIALS_STOPWORDS = ["a","an","the","of","in","on","at","and","or","to","for"];
+  function initials(name){
+    var parts = (name||"?").trim().split(/\s+/);
+    var filtered = parts.filter(function(w){ return INITIALS_STOPWORDS.indexOf(w.toLowerCase()) === -1; });
+    if(filtered.length === 0) filtered = parts;
+    if(filtered.length === 1) return filtered[0].slice(0,2).toUpperCase();
+    return (filtered[0][0]+filtered[filtered.length-1][0]).toUpperCase();
+  }
+
+  function characterActiveEtc(c){
+    var info = characterActiveSkillInfo(c);
+    if(!info) return null;
+    var g = firstActiveGoalInGoals(info.goals, info.skill);
+    return (g && g.etcTarget) ? g.etcTarget : null;
+  }
+
+  function renderOverview(){
+    var grid = document.getElementById("rosterGrid");
+    var sub = document.getElementById("rosterSub");
+    grid.innerHTML = "";
+    sub.textContent = state.characters.length === 1
+      ? "1 character tracked"
+      : state.characters.length + " characters tracked";
+
+    if(state.characters.length === 0){
+      var empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.innerHTML = '<div class="big">🗺️</div><div><b>No characters yet.</b><br>Add your first Melvor Idle save to start tracking skills and goals.</div>';
+      grid.appendChild(empty);
+      return;
+    }
+
+    var sortedChars = state.characters.slice();
+    if(rosterSortMode === "etc"){
+      sortedChars.sort(function(a,b){
+        var ea = characterActiveEtc(a), eb = characterActiveEtc(b);
+        if(ea === null && eb === null) return a.name.localeCompare(b.name);
+        if(ea === null) return 1;
+        if(eb === null) return -1;
+        return ea - eb;
+      });
+    } else {
+      sortedChars.sort(function(a,b){ return a.name.localeCompare(b.name); });
+    }
+    var sortSelect = document.getElementById("rosterSortSelect");
+    if(sortSelect) sortSelect.value = rosterSortMode;
+
+    sortedChars.forEach(function(c){
+      var total = totalSkillLevel(c);
+      var maxTotal = maxPossibleLevel(c);
+      var g = goalStats(c);
+      var pct = maxTotal ? Math.round((total/maxTotal)*100) : 0;
+
+      var activeInfo = characterActiveSkillInfo(c);
+      var activeGoal = activeInfo ? firstActiveGoalInGoals(activeInfo.goals, activeInfo.skill) : null;
+      var activeActionText = activeGoal ? activeGoal.text : "";
+      var activeEtcText = "";
+      var activeOverdue = false;
+      if(activeGoal && activeGoal.etcTarget){
+        activeEtcText = formatEtcTarget(activeGoal.etcTarget);
+        if(Date.now() > activeGoal.etcTarget) activeOverdue = true;
+      }
+
+      var card = document.createElement("button");
+      card.className = "char-card";
+      card.innerHTML =
+        '<div class="char-card-top">'+
+          '<div class="avatar">'+initials(c.name)+'</div>'+
+          '<div>'+
+            '<div class="char-card-name"></div>'+
+          '</div>'+
+          '<span class="char-card-mode" style="margin-left:auto;">'+escapeHtml(c.mode||"Standard")+'</span>'+
+        '</div>'+
+        (activeInfo ? '<div class="char-card-active">● Working on <b>'+escapeHtml(activeInfo.skill)+'</b>'+(activeInfo.realm==="abyssal"?' <span style="opacity:.75">(Abyssal)</span>':'')+'</div>' : '')+
+        (activeActionText ? '<div class="char-card-action-line">'+escapeHtml(activeActionText)+'</div>' : '')+
+        (activeEtcText ? '<div class="char-card-etc-line'+(activeOverdue?' overdue':'')+'">ETC '+escapeHtml(activeEtcText)+'</div>' : '');
+      card.querySelector(".char-card-name").textContent = c.name;
+      card.addEventListener("click", function(){ navigateChar(c.id); });
+      grid.appendChild(card);
+    });
+  }
+
+  // ---------- rendering: detail ----------
+  function skillRowHtml(name, level, isCombat, removable, linkedCount, isMastered, isActive, actionText, etcText, actionOverdue, realmKey, maxLevel, minLevel, showMastery){
+    realmKey = realmKey || "normal";
+    maxLevel = maxLevel || MAX_LEVEL;
+    minLevel = (minLevel === undefined || minLevel === null) ? 1 : minLevel;
+    if(showMastery === undefined) showMastery = true;
+    var maxed = level >= maxLevel;
+    var noMastery = !showMastery || isCombat || name === "Alt. Magic";
+    return (
+      '<div class="skill-row'+(isCombat?' combat':'')+(maxed?' maxed':'')+(isActive?' active-working':'')+'" data-skill="'+escapeAttr(name)+'" data-realm="'+realmKey+'">'+
+        '<span class="active-skill-cell"><button class="active-skill-toggle'+(isActive?' active':'')+'" title="'+(isActive?"Currently working on this — click to clear":"Mark as the skill you're actively working on")+'">'+(isActive?'●':'○')+'</button></span>'+
+        '<div class="skill-name" title="'+escapeAttr(name)+'">'+escapeHtml(name)+'</div>'+
+        '<input type="number" class="skill-level-input" min="'+minLevel+'" max="'+maxLevel+'" value="'+level+'" title="Skill level, '+minLevel+'–'+maxLevel+' (turns green at max)">'+
+        (noMastery ? '<span class="mastery-cell"></span>' : '<span class="mastery-cell"><button class="mastery-toggle'+(isMastered?' complete':'')+'" title="'+(isMastered?'Mastery complete — click to unmark':'Mark 99% Mastery as complete')+'">★</button></span>')+
+        '<input type="text" class="skill-action-list" value="'+escapeAttr(actionText||'')+'" placeholder="—" readonly title="First linked to-do for this skill">'+
+        '<input type="text" class="skill-etc-cell'+(actionOverdue?' overdue':'')+'" value="'+escapeAttr(etcText||'')+'" placeholder="—" readonly title="'+(actionOverdue?'ETC has passed — check Melvor Idle!':'Estimated time to completion for that to-do')+'">'+
+        (removable ? '<button class="skill-remove" title="Remove skill">✕</button>' : '<span style="width:20px"></span>')+
+        '<span class="skill-todo-wrap">'+
+          '<button class="skill-add-todo" title="Add a to-do for this skill">+</button>'+
+          (linkedCount > 0 ? '<span class="skill-todo-badge" title="'+linkedCount+' linked to-do'+(linkedCount===1?'':'s')+'">'+linkedCount+'</span>' : '')+
+        '</span>'+
+      '</div>'
+    );
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  function milestoneRowHtml(def, data, locked, index){
+    var durFields = [
+      {cls:"ms-years", label:"Yrs", val:data.years},
+      {cls:"ms-days", label:"Days", val:data.days},
+      {cls:"ms-hours", label:"Hrs", val:data.hours},
+      {cls:"ms-minutes", label:"Min", val:data.minutes},
+      {cls:"ms-seconds", label:"Sec", val:data.seconds}
+    ];
+    return (
+      '<div class="milestone-row'+(data.achieved?' achieved':'')+(locked?' locked':'')+'" data-milestone="'+def.key+'">'+
+        '<span class="milestone-index">'+(data.achieved?'✓':(index+1))+'</span>'+
+        '<div class="milestone-label">'+escapeHtml(def.label)+'</div>'+
+        '<div class="milestone-dur-fields">'+
+          durFields.map(function(f){
+            return '<label class="milestone-dur-field">'+f.label+'<input type="number" min="0" class="'+f.cls+'" value="'+(f.val===null||f.val===undefined?'':f.val)+'" placeholder="0"'+(locked?' disabled':'')+'></label>';
+          }).join('')+
+        '</div>'+
+        '<button type="button" class="milestone-achieve-btn'+(data.achieved?' done':'')+'"'+(locked?' disabled title="Complete the previous milestone first"':'')+'>'+(data.achieved?'✓ Achieved':'Mark achieved')+'</button>'+
+      '</div>'
+    );
+  }
+
+  function milestonesHtml(c){
+    var rows = "";
+    var previousAchieved = true;
+    MILESTONE_DEFS.forEach(function(def, i){
+      var data = c.milestones[def.key];
+      var locked = !previousAchieved;
+      rows += milestoneRowHtml(def, data, locked, i);
+      previousAchieved = previousAchieved && data.achieved;
+    });
+    var allDone = MILESTONE_DEFS.every(function(def){ return c.milestones[def.key].achieved; });
+    rows += '<div class="true-completion-banner'+(allDone?' achieved':'')+'">'+(allDone?'🏆 True Completion achieved!':'Complete all four milestones, in order, to reach True Completion.')+'</div>';
+    return rows;
+  }
+
+  function computeEtc(g){
+    var req = parseFloat(g.etcReq), cur = parseFloat(g.etcCur), qpa = parseFloat(g.etcQpa), spa = parseFloat(g.etcSpa);
+    if(isNaN(req) || isNaN(cur) || isNaN(qpa) || isNaN(spa) || qpa <= 0) return null;
+    var remaining = Math.max(0, req - cur);
+    var totalMinutes = (remaining / qpa) * spa / 60;
+    var etcDate = new Date(Date.now() + totalMinutes * 60000);
+    return {
+      minutesLabel: (Math.round(totalMinutes * 10) / 10) + " min",
+      etcLabel: etcDate.toLocaleString(undefined, {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}),
+      ms: etcDate.getTime()
+    };
+  }
+
+  function formatEtcTarget(ms){
+    return new Date(ms).toLocaleString(undefined, {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+  }
+
+  function toDatetimeLocalValue(ms){
+    if(!ms) return '';
+    var d = new Date(ms);
+    var pad = function(n){ return (n<10?'0':'')+n; };
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+
+  function formatEtcNum(val, decimals){
+    if(val === null || val === undefined || isNaN(val)) return '';
+    return Number(val).toLocaleString(undefined, {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+  }
+
+  function goalEtcPanelHtml(g){
+    var etc = computeEtc(g);
+    return (
+      '<div class="goal-etc-panel">'+
+        '<div class="goal-etc-fields">'+
+          '<label class="goal-etc-field">Required qty<input type="text" inputmode="decimal" class="etc-req" value="'+formatEtcNum(g.etcReq,0)+'"></label>'+
+          '<label class="goal-etc-field">Current qty<input type="text" inputmode="decimal" class="etc-cur" value="'+formatEtcNum(g.etcCur,0)+'"></label>'+
+          '<label class="goal-etc-field">Qty / action<input type="text" inputmode="decimal" class="etc-qpa" value="'+formatEtcNum(g.etcQpa,4)+'"></label>'+
+          '<label class="goal-etc-field">Seconds / action<input type="text" inputmode="decimal" class="etc-spa" value="'+formatEtcNum(g.etcSpa,2)+'"></label>'+
+          '<span class="goal-etc-result-item">Total minutes required: <b class="etc-minutes">'+(etc?etc.minutesLabel:'—')+'</b></span>'+
+          '<span class="goal-etc-result-item">ETC: <b class="etc-datetime">'+(etc?etc.etcLabel:'—')+'</b></span>'+
+          '<button type="button" class="btn btn-outline btn-sm goal-etc-recalc">↻ Calculate</button>'+
+          '<button type="button" class="btn btn-outline btn-sm goal-etc-clear">✕ Clear ETC</button>'+
+        '</div>'+
+        '<div class="goal-etc-manual-row">'+
+          '<label class="goal-etc-field">Or set ETC manually<input type="datetime-local" class="etc-manual" value="'+toDatetimeLocalValue(g.etcTarget)+'" title="Enter the date/time directly if you already know when this will finish"></label>'+
+        '</div>'+
+      '</div>'
+    );
+  }
+
+  function renderSkillsSection(c, cfg){
+    var combatGrid = document.getElementById(cfg.combatGridId);
+    var otherGrid = document.getElementById(cfg.noncombatGridId);
+    if(!combatGrid || !otherGrid) return;
+    combatGrid.innerHTML = "";
+    otherGrid.innerHTML = "";
+
+    var skillsObj = c[cfg.skillsKey];
+    var goalsArr = c[cfg.goalsKey];
+    var skillNames = Object.keys(skillsObj);
+    skillNames.sort(function(a,b){
+      var ca = cfg.combatSkills.indexOf(a) !== -1, cb = cfg.combatSkills.indexOf(b) !== -1;
+      if(ca !== cb) return ca ? -1 : 1;
+      var order = ca ? cfg.combatSkills : cfg.noncombatSkills;
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      if(ia === -1 && ib === -1) return a.localeCompare(b);
+      if(ia === -1) return 1;
+      if(ib === -1) return -1;
+      return ia - ib;
+    });
+
+    var masteryObj = cfg.masteryKey ? (c[cfg.masteryKey] = c[cfg.masteryKey] || {}) : null;
+    var activeSkillName = c[cfg.activeSkillKey];
+
+    skillNames.forEach(function(name){
+      var isCombat = cfg.combatSkills.indexOf(name) !== -1;
+      var isDefault = cfg.combatSkills.indexOf(name) !== -1 || cfg.noncombatSkills.indexOf(name) !== -1;
+      var linkedGoalsForSkill = goalsArr.filter(function(g){ return g.linkedSkill === name; }).sort(function(a,b){ return a.order-b.order; });
+      var linkedCount = linkedGoalsForSkill.length;
+      var firstActiveGoal = linkedGoalsForSkill.find(function(g){ return !g.done; });
+      var actionText = firstActiveGoal ? firstActiveGoal.text : "";
+      var etcText = "";
+      var actionOverdue = false;
+      if(firstActiveGoal && firstActiveGoal.etcTarget){
+        etcText = formatEtcTarget(firstActiveGoal.etcTarget);
+        if(Date.now() > firstActiveGoal.etcTarget) actionOverdue = true;
+      }
+      var isMastered = masteryObj ? !!masteryObj[name] : false;
+      var isActiveSkill = activeSkillName === name;
+      var html = skillRowHtml(name, skillsObj[name], isCombat, !isDefault, linkedCount, isMastered, isActiveSkill, actionText, etcText, actionOverdue, cfg.key, cfg.maxLevel, cfg.minLevel, cfg.showMastery);
+      (isCombat ? combatGrid : otherGrid).insertAdjacentHTML("beforeend", html);
+    });
+
+    var pillEl = document.getElementById(cfg.skillTotalPillId);
+    if(pillEl){
+      var sum = 0;
+      skillNames.forEach(function(n){ sum += (skillsObj[n]||0); });
+      pillEl.textContent = sum + " total";
+    }
+  }
+
+  function goalRowEl(g, isDraggable, skillNamesForLink, cfg){
+    var row = document.createElement("div");
+    row.className = "goal-item" + (g.done ? " done" : "");
+    row.dataset.goalId = g.id;
+    row.dataset.realm = cfg.key;
+    if(isDraggable) row.draggable = true;
+    row.innerHTML =
+      '<div class="goal-top">'+
+        (isDraggable ? '<span class="goal-drag-handle" title="Drag to reorder">⋮⋮</span>' : '')+
+        '<input type="text" class="goal-text" value="'+escapeAttr(g.text)+'" placeholder="Goal...">'+
+        (g.linkedSkill ? '<span class="goal-link-badge" title="Linked to this skill">🔗 '+escapeHtml(g.linkedSkill)+'</span>' : '')+
+        (g.linkedSkill ? '<button class="goal-unlink" title="Remove the skill link">Unlink</button>' : '')+
+        (!g.linkedSkill ? '<select class="goal-link-select mode-select" title="Link this to a skill"><option value="">Link to skill…</option>'+skillNamesForLink.map(function(n){ return '<option value="'+escapeAttr(n)+'">'+escapeHtml(n)+'</option>'; }).join('')+'</select>' : '')+
+        '<button class="goal-etc-toggle'+(etcExpanded[g.id]?' open':'')+'" title="Estimate time to completion">⏱ ETC</button>'+
+        '<button class="goal-complete-btn'+(g.done?' done':'')+'" title="Toggle completed">Completed</button>'+
+        '<button class="btn-icon" title="Delete goal">🗑</button>'+
+      '</div>'+
+      (etcExpanded[g.id] ? goalEtcPanelHtml(g) : '');
+    return row;
+  }
+
+  function renderGoalsSection(c, cfg){
+    var goalsList = document.getElementById(cfg.goalsListId);
+    if(!goalsList) return;
+    goalsList.innerHTML = "";
+    var goalsArr = c[cfg.goalsKey];
+    var countPill = document.getElementById(cfg.goalCountPillId);
+    if(countPill) countPill.textContent = goalStatsFor(goalsArr).done + "/" + goalsArr.length;
+
+    var filterSelect = document.getElementById(cfg.goalFilterId);
+    var skillNamesForLink = Object.keys(c[cfg.skillsKey]);
+    if(filterSelect){
+      var linkedNamesSet = {};
+      goalsArr.forEach(function(g){ if(g.linkedSkill) linkedNamesSet[g.linkedSkill] = true; });
+      var linkedNames = Object.keys(linkedNamesSet).sort();
+      var hasUnlinked = goalsArr.some(function(g){ return !g.linkedSkill; });
+      if(goalsArr.length === 0 || (linkedNames.length === 0)){
+        filterSelect.style.display = "none";
+      } else {
+        filterSelect.style.display = "";
+        var optsHtml = '<option value="">All goals</option>';
+        linkedNames.forEach(function(n){ optsHtml += '<option value="'+escapeAttr(n)+'">'+escapeHtml(n)+' only</option>'; });
+        if(hasUnlinked) optsHtml += '<option value="__unlinked__">Not linked to a skill</option>';
+        filterSelect.innerHTML = optsHtml;
+        var curFilter = goalFilterSkill[cfg.key];
+        if(curFilter && curFilter !== "__unlinked__" && linkedNames.indexOf(curFilter) === -1) goalFilterSkill[cfg.key] = null;
+        filterSelect.value = goalFilterSkill[cfg.key] || "";
+      }
+    }
+
+    var activeFilter = goalFilterSkill[cfg.key];
+    var visibleGoals = goalsArr.filter(function(g){
+      if(!activeFilter) return true;
+      if(activeFilter === "__unlinked__") return !g.linkedSkill;
+      return g.linkedSkill === activeFilter;
+    });
+
+    if(goalsArr.length === 0){
+      goalsList.innerHTML = '<div class="section-sub" style="margin:0 0 10px;">No goals yet. Add one below — a level target, a boss kill, a bank goal.</div>';
+    } else if(visibleGoals.length === 0){
+      goalsList.innerHTML = '<div class="section-sub" style="margin:0 0 10px;">No goals match this filter.</div>';
+    }
+
+    var activeGoals = visibleGoals.filter(function(g){ return !g.done; }).sort(function(a,b){ return a.order-b.order; });
+    var completedGoals = visibleGoals.filter(function(g){ return g.done; }).sort(function(a,b){ return a.order-b.order; });
+
+    if(activeGoals.length === 0 && completedGoals.length > 0){
+      goalsList.insertAdjacentHTML("beforeend", '<div class="section-sub" style="margin:0 0 10px;">Nothing active right now.</div>');
+    }
+    activeGoals.forEach(function(g){ goalsList.appendChild(goalRowEl(g, true, skillNamesForLink, cfg)); });
+
+    if(completedGoals.length > 0){
+      var toggleBtn = document.createElement("button");
+      toggleBtn.className = "completed-toggle";
+      toggleBtn.textContent = (goalCompletedExpanded[cfg.key] ? "▾" : "▸") + " Completed (" + completedGoals.length + ")";
+      goalsList.appendChild(toggleBtn);
+      if(goalCompletedExpanded[cfg.key]){
+        var completedWrap = document.createElement("div");
+        completedWrap.className = "completed-list";
+        completedGoals.forEach(function(g){ completedWrap.appendChild(goalRowEl(g, false, skillNamesForLink, cfg)); });
+        goalsList.appendChild(completedWrap);
+      }
+    }
+  }
+
+  function updateRealmTabsUI(c){
+    document.querySelectorAll(".realm-tab-btn").forEach(function(btn){
+      btn.classList.toggle("active", btn.dataset.realm === c.activeRealm);
+    });
+    document.querySelectorAll(".realm-pane").forEach(function(pane){
+      pane.classList.toggle("hidden", pane.dataset.realm !== c.activeRealm);
+    });
+  }
+
+  function renderDetail(c){
+    document.getElementById("detailAvatar").textContent = initials(c.name);
+    var nameInput = document.getElementById("detailNameInput");
+    nameInput.value = c.name;
+    document.getElementById("detailModeSelect").value = c.mode || "Standard";
+
+    c.mastery = c.mastery || {};
+    if(!c.abyssalSkills) c.abyssalSkills = makeDefaultAbyssalSkills();
+    if(!c.abyssalGoals) c.abyssalGoals = [];
+    if(!c.activeRealm) c.activeRealm = "normal";
+
+    renderSkillsSection(c, REALM_CFG.normal);
+    renderGoalsSection(c, REALM_CFG.normal);
+    renderSkillsSection(c, REALM_CFG.abyssal);
+    renderGoalsSection(c, REALM_CFG.abyssal);
+
+    document.getElementById("notesArea").value = c.notes || "";
+    document.getElementById("abyssalNotesArea").value = c.abyssalNotes || "";
+
+    document.getElementById("milestonesList").innerHTML = milestonesHtml(c);
+
+    updateRealmTabsUI(c);
+  }
+
+  // ---------- main render ----------
+  function syncTopbarHeight(){
+    var tb = document.querySelector(".topbar");
+    if(!tb) return;
+    document.documentElement.style.setProperty("--topbar-h", tb.offsetHeight + "px");
+  }
+  window.addEventListener("resize", syncTopbarHeight);
+
+  function render(){
+    var id = parseHash();
+    var overviewView = document.getElementById("overviewView");
+    var detailView = document.getElementById("detailView");
+
+    if(id && getChar(id)){
+      currentCharId = id;
+      if(id !== goalFilterCharId){ goalFilterSkill = { normal: null, abyssal: null }; goalFilterCharId = id; goalCompletedExpanded = { normal: false, abyssal: false }; }
+      overviewView.classList.add("hidden");
+      detailView.classList.remove("hidden");
+      renderDetail(getChar(id));
+    } else {
+      currentCharId = null;
+      detailView.classList.add("hidden");
+      overviewView.classList.remove("hidden");
+      renderOverview();
+    }
+    syncTopbarHeight();
+  }
+
+  // ---------- events: top bar ----------
+  document.getElementById("newCharBtn").addEventListener("click", function(){
+    document.getElementById("newCharNameInput").value = "";
+    document.getElementById("newCharModal").classList.remove("hidden");
+    document.getElementById("newCharNameInput").focus();
+  });
+  document.getElementById("cancelNewChar").addEventListener("click", function(){
+    document.getElementById("newCharModal").classList.add("hidden");
+  });
+  document.getElementById("confirmNewChar").addEventListener("click", function(){
+    var val = document.getElementById("newCharNameInput").value.trim();
+    if(!val) val = "New Character";
+    var mode = document.getElementById("newCharModeInput").value;
+    var c = makeCharacter(val, mode);
+    state.characters.push(c);
+    persist();
+    document.getElementById("newCharModal").classList.add("hidden");
+    navigateChar(c.id);
+    showToast("Character created");
+  });
+  document.getElementById("newCharNameInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("confirmNewChar").click();
+  });
+
+  // ---------- events: detail / back ----------
+  document.getElementById("backBtn").addEventListener("click", navigateOverview);
+
+  document.getElementById("detailNameInput").addEventListener("input", function(e){
+    var c = getChar(currentCharId); if(!c) return;
+    c.name = e.target.value;
+    document.getElementById("detailAvatar").textContent = initials(c.name);
+    persist();
+  });
+
+  document.getElementById("detailModeSelect").addEventListener("change", function(e){
+    var c = getChar(currentCharId); if(!c) return;
+    c.mode = e.target.value;
+    persist();
+  });
+
+  document.getElementById("goalSkillFilter").addEventListener("change", function(e){
+    goalFilterSkill.normal = e.target.value || null;
+    renderDetail(getChar(currentCharId));
+  });
+  document.getElementById("abyssalGoalSkillFilter").addEventListener("change", function(e){
+    goalFilterSkill.abyssal = e.target.value || null;
+    renderDetail(getChar(currentCharId));
+  });
+
+  // ---------- events: realm tabs ----------
+  document.querySelectorAll(".realm-tab-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var c = getChar(currentCharId); if(!c) return;
+      c.activeRealm = btn.dataset.realm;
+      persist();
+      updateRealmTabsUI(c);
+    });
+  });
+
+  document.getElementById("deleteCharBtn").addEventListener("click", function(){
+    var c = getChar(currentCharId); if(!c) return;
+    document.getElementById("deleteModalText").textContent =
+      "This removes " + c.name + "'s skills, goals and notes. This can't be undone.";
+    document.getElementById("deleteModal").classList.remove("hidden");
+  });
+  document.getElementById("cancelDelete").addEventListener("click", function(){
+    document.getElementById("deleteModal").classList.add("hidden");
+  });
+  document.getElementById("confirmDelete").addEventListener("click", function(){
+    var deletedId = currentCharId;
+    state.characters = state.characters.filter(function(c){ return c.id !== deletedId; });
+    if(db){
+      db.collection("characters").doc(deletedId).delete().catch(function(e){ console.error(e); });
+    }
+    document.getElementById("deleteModal").classList.add("hidden");
+    navigateOverview();
+    showToast("Character deleted");
+  });
+
+  // ---------- events: skills ----------
+  document.body.addEventListener("input", function(e){
+    if(e.target.classList.contains("skill-level-input")){
+      var c = getChar(currentCharId); if(!c) return;
+      var row = e.target.closest(".skill-row");
+      var cfg = REALM_CFG[row.dataset.realm || "normal"];
+      var name = row.dataset.skill;
+      var v = parseInt(e.target.value, 10);
+      if(isNaN(v)) v = cfg.minLevel;
+      v = Math.max(cfg.minLevel, Math.min(cfg.maxLevel, v));
+      c[cfg.skillsKey][name] = v;
+      row.classList.toggle("maxed", v >= cfg.maxLevel);
+      var pillEl = document.getElementById(cfg.skillTotalPillId);
+      if(pillEl){
+        var sum = 0;
+        Object.keys(c[cfg.skillsKey]).forEach(function(n){ sum += (c[cfg.skillsKey][n]||0); });
+        pillEl.textContent = sum + " total";
+      }
+      c[cfg.goalsKey].forEach(function(g){
+        if(g.linkedSkill === name){ g.current = v; }
+      });
+      persist();
+    }
+  });
+  document.body.addEventListener("change", function(e){
+    if(e.target.classList.contains("skill-level-input")){
+      renderDetail(getChar(currentCharId));
+    }
+  });
+  document.body.addEventListener("click", function(e){
+    if(e.target.classList.contains("skill-remove")){
+      var c = getChar(currentCharId); if(!c) return;
+      var row = e.target.closest(".skill-row");
+      var cfg = REALM_CFG[row.dataset.realm || "normal"];
+      var name = row.dataset.skill;
+      delete c[cfg.skillsKey][name];
+      if(cfg.key === "normal") c.combatSkillNames = c.combatSkillNames.filter(function(n){ return n !== name; });
+      if(cfg.masteryKey && c[cfg.masteryKey]) delete c[cfg.masteryKey][name];
+      c[cfg.goalsKey].forEach(function(g){ if(g.linkedSkill === name) delete g.linkedSkill; });
+      persist();
+      renderDetail(c);
+    }
+    if(e.target.classList.contains("mastery-toggle")){
+      var c3 = getChar(currentCharId); if(!c3) return;
+      var row3 = e.target.closest(".skill-row");
+      var cfg3 = REALM_CFG[row3.dataset.realm || "normal"];
+      if(!cfg3.masteryKey) return;
+      var name3 = row3.dataset.skill;
+      c3[cfg3.masteryKey] = c3[cfg3.masteryKey] || {};
+      c3[cfg3.masteryKey][name3] = !c3[cfg3.masteryKey][name3];
+      persist();
+      renderDetail(c3);
+      return;
+    }
+    if(e.target.classList.contains("active-skill-toggle")){
+      var c4 = getChar(currentCharId); if(!c4) return;
+      var row4 = e.target.closest(".skill-row");
+      var cfg4 = REALM_CFG[row4.dataset.realm || "normal"];
+      var name4 = row4.dataset.skill;
+      var turningOn4 = c4[cfg4.activeSkillKey] !== name4;
+      c4[cfg4.activeSkillKey] = turningOn4 ? name4 : null;
+      if(turningOn4){
+        var otherCfg4 = cfg4.key === "normal" ? REALM_CFG.abyssal : REALM_CFG.normal;
+        c4[otherCfg4.activeSkillKey] = null;
+      }
+      persist();
+      renderDetail(c4);
+      return;
+    }
+    if(e.target.classList.contains("skill-add-todo")){
+      var c2 = getChar(currentCharId); if(!c2) return;
+      var row2 = e.target.closest(".skill-row");
+      var cfg2 = REALM_CFG[row2.dataset.realm || "normal"];
+      var name2 = row2.dataset.skill;
+      var cur = c2[cfg2.skillsKey][name2] || cfg2.minLevel;
+      var newGoal = { id: uid(), text: name2 + " to-do", target: 1, current: cur, done: false, order: c2[cfg2.goalsKey].length, linkedSkill: name2 };
+      c2[cfg2.goalsKey].push(newGoal);
+      persist();
+      renderDetail(c2);
+      var newRow = document.querySelector('.goal-item[data-goal-id="'+newGoal.id+'"] .goal-text');
+      if(newRow){ newRow.focus(); newRow.select(); newRow.scrollIntoView({block:"center", behavior:"smooth"}); }
+    }
+  });
+  // ---------- events: goals ----------
+  function attachAddGoal(cfg){
+    document.getElementById(cfg.addGoalBtnId).addEventListener("click", function(){
+      var c = getChar(currentCharId); if(!c) return;
+      var textInput = document.getElementById(cfg.newGoalInputId);
+      var text = textInput.value.trim();
+      if(!text) return;
+      c[cfg.goalsKey].push({ id: uid(), text: text, target: 1, current: 0, done: false, order: c[cfg.goalsKey].length });
+      textInput.value = "";
+      persist();
+      renderDetail(c);
+    });
+    document.getElementById(cfg.newGoalInputId).addEventListener("keydown", function(e){
+      if(e.key === "Enter") document.getElementById(cfg.addGoalBtnId).click();
+    });
+  }
+  attachAddGoal(REALM_CFG.normal);
+  attachAddGoal(REALM_CFG.abyssal);
+
+  function attachGoalsListeners(cfg){
+    var listEl = document.getElementById(cfg.goalsListId);
+    if(!listEl) return;
+
+    listEl.addEventListener("input", function(e){
+      var c = getChar(currentCharId); if(!c) return;
+      var row = e.target.closest(".goal-item"); if(!row) return;
+      var goals = c[cfg.goalsKey];
+      var g = goals.find(function(x){ return x.id === row.dataset.goalId; });
+      if(!g) return;
+      if(e.target.classList.contains("goal-text")) g.text = e.target.value;
+      if(e.target.classList.contains("goal-current")){
+        var v = parseInt(e.target.value,10); if(isNaN(v) || v < 0) v = 0;
+        g.current = v;
+        g.done = g.target > 0 ? g.current >= g.target : g.done;
+        var pct = g.target > 0 ? Math.min(100, Math.round((g.current/g.target)*100)) : (g.done?100:0);
+        row.querySelector(".goal-progress-fill").style.width = pct + "%";
+        row.querySelector(".goal-pct").textContent = pct + "%";
+        row.classList.toggle("done", g.done);
+        row.querySelector(".goal-check").classList.toggle("checked", g.done);
+        var pill = document.getElementById(cfg.goalCountPillId);
+        if(pill) pill.textContent = goalStatsFor(goals).done + "/" + goals.length;
+      }
+      if(e.target.classList.contains("goal-target")){
+        var t = parseInt(e.target.value,10); if(isNaN(t) || t < 1) t = 1;
+        g.target = t;
+        g.done = g.current >= g.target;
+        var pct2 = Math.min(100, Math.round((g.current/g.target)*100));
+        row.querySelector(".goal-progress-fill").style.width = pct2 + "%";
+        row.querySelector(".goal-pct").textContent = pct2 + "%";
+        row.classList.toggle("done", g.done);
+        row.querySelector(".goal-check").classList.toggle("checked", g.done);
+        var pill2 = document.getElementById(cfg.goalCountPillId);
+        if(pill2) pill2.textContent = goalStatsFor(goals).done + "/" + goals.length;
+      }
+      if(e.target.classList.contains("etc-req") || e.target.classList.contains("etc-cur") || e.target.classList.contains("etc-qpa") || e.target.classList.contains("etc-spa")){
+        var field = e.target.classList.contains("etc-req") ? "etcReq" : e.target.classList.contains("etc-cur") ? "etcCur" : e.target.classList.contains("etc-qpa") ? "etcQpa" : "etcSpa";
+        var cleaned = e.target.value.replace(/,/g, "").trim();
+        var parsed = cleaned === "" ? null : parseFloat(cleaned);
+        g[field] = (parsed !== null && isNaN(parsed)) ? null : parsed;
+      }
+      persist();
+    });
+
+    listEl.addEventListener("change", function(e){
+      if(e.target.classList.contains("goal-text") || e.target.classList.contains("goal-current") || e.target.classList.contains("goal-target")){
+        renderDetail(getChar(currentCharId));
+      }
+      if(e.target.classList.contains("goal-link-select")){
+        var c = getChar(currentCharId); if(!c) return;
+        var row = e.target.closest(".goal-item"); if(!row) return;
+        var g = c[cfg.goalsKey].find(function(x){ return x.id === row.dataset.goalId; });
+        if(!g) return;
+        var skillName = e.target.value;
+        if(skillName){
+          g.linkedSkill = skillName;
+          g.current = c[cfg.skillsKey][skillName] || cfg.minLevel;
+          persist();
+          renderDetail(c);
+        }
+      }
+      if(e.target.classList.contains("etc-req") || e.target.classList.contains("etc-cur") || e.target.classList.contains("etc-qpa") || e.target.classList.contains("etc-spa")){
+        var c3 = getChar(currentCharId); if(!c3) return;
+        var row3 = e.target.closest(".goal-item"); if(!row3) return;
+        var g3 = c3[cfg.goalsKey].find(function(x){ return x.id === row3.dataset.goalId; });
+        if(!g3) return;
+        var decimals = e.target.classList.contains("etc-spa") ? 2 : e.target.classList.contains("etc-qpa") ? 4 : 0;
+        var fieldName = e.target.classList.contains("etc-req") ? "etcReq" : e.target.classList.contains("etc-cur") ? "etcCur" : e.target.classList.contains("etc-qpa") ? "etcQpa" : "etcSpa";
+        e.target.value = formatEtcNum(g3[fieldName], decimals);
+      }
+      if(e.target.classList.contains("etc-manual")){
+        var c5 = getChar(currentCharId); if(!c5) return;
+        var row5 = e.target.closest(".goal-item"); if(!row5) return;
+        var g5 = c5[cfg.goalsKey].find(function(x){ return x.id === row5.dataset.goalId; });
+        if(!g5) return;
+        if(e.target.value){
+          var manualDate = new Date(e.target.value);
+          g5.etcTarget = isNaN(manualDate.getTime()) ? null : manualDate.getTime();
+        } else {
+          g5.etcTarget = null;
+        }
+        persist();
+        renderDetail(c5);
+      }
+    });
+
+    listEl.addEventListener("dragstart", function(e){
+      var row = e.target.closest(".goal-item");
+      if(!row || !row.draggable) return;
+      draggedGoalId = row.dataset.goalId;
+      row.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try{ e.dataTransfer.setData("text/plain", draggedGoalId); }catch(err){}
+    });
+    listEl.addEventListener("dragend", function(e){
+      var row = e.target.closest(".goal-item");
+      if(row) row.classList.remove("dragging");
+      document.querySelectorAll("#"+cfg.goalsListId+" .goal-item.drag-over").forEach(function(r){ r.classList.remove("drag-over"); });
+      draggedGoalId = null;
+    });
+    listEl.addEventListener("dragover", function(e){
+      var row = e.target.closest(".goal-item");
+      if(!row || !row.draggable || !draggedGoalId || row.dataset.goalId === draggedGoalId) return;
+      e.preventDefault();
+      document.querySelectorAll("#"+cfg.goalsListId+" .goal-item.drag-over").forEach(function(r){ if(r !== row) r.classList.remove("drag-over"); });
+      row.classList.add("drag-over");
+    });
+    listEl.addEventListener("dragleave", function(e){
+      var row = e.target.closest(".goal-item");
+      if(row) row.classList.remove("drag-over");
+    });
+    listEl.addEventListener("drop", function(e){
+      var row = e.target.closest(".goal-item");
+      if(!row || !row.draggable || !draggedGoalId || row.dataset.goalId === draggedGoalId) return;
+      e.preventDefault();
+      var c = getChar(currentCharId); if(!c) return;
+      var goals = c[cfg.goalsKey];
+      var fromId = draggedGoalId, toId = row.dataset.goalId;
+      var activeIds = goals.filter(function(g){ return !g.done; }).sort(function(a,b){ return a.order-b.order; }).map(function(g){ return g.id; });
+      var fromIdx = activeIds.indexOf(fromId), toIdx = activeIds.indexOf(toId);
+      if(fromIdx === -1 || toIdx === -1) return;
+      activeIds.splice(fromIdx, 1);
+      activeIds.splice(toIdx, 0, fromId);
+      activeIds.forEach(function(id, i){
+        var g = goals.find(function(x){ return x.id === id; });
+        if(g) g.order = i;
+      });
+      row.classList.remove("drag-over");
+      persist();
+      renderDetail(c);
+    });
+
+    listEl.addEventListener("click", function(e){
+      if(e.target.classList.contains("completed-toggle")){
+        goalCompletedExpanded[cfg.key] = !goalCompletedExpanded[cfg.key];
+        renderDetail(getChar(currentCharId));
+        return;
+      }
+      var c = getChar(currentCharId); if(!c) return;
+      var row = e.target.closest(".goal-item"); if(!row) return;
+      var g = c[cfg.goalsKey].find(function(x){ return x.id === row.dataset.goalId; });
+      if(!g) return;
+      if(e.target.classList.contains("goal-etc-toggle")){
+        etcExpanded[g.id] = !etcExpanded[g.id];
+        renderDetail(c);
+        return;
+      }
+      if(e.target.classList.contains("goal-etc-recalc")){
+        var etcRecalc = computeEtc(g);
+        g.etcTarget = etcRecalc ? etcRecalc.ms : null;
+        persist();
+        renderDetail(c);
+        return;
+      }
+      if(e.target.classList.contains("goal-etc-clear")){
+        g.etcReq = null; g.etcCur = null; g.etcQpa = null; g.etcSpa = null; g.etcTarget = null;
+        persist();
+        renderDetail(c);
+        return;
+      }
+      if(e.target.classList.contains("goal-complete-btn")){
+        g.done = !g.done;
+        persist();
+        renderDetail(c);
+      }
+      if(e.target.classList.contains("btn-icon")){
+        c[cfg.goalsKey] = c[cfg.goalsKey].filter(function(x){ return x.id !== g.id; });
+        persist();
+        renderDetail(c);
+      }
+      if(e.target.classList.contains("goal-unlink")){
+        delete g.linkedSkill;
+        persist();
+        renderDetail(c);
+      }
+    });
+  }
+  attachGoalsListeners(REALM_CFG.normal);
+  attachGoalsListeners(REALM_CFG.abyssal);
+
+  // ---------- notes ----------
+  function attachNotes(cfg){
+    var el = document.getElementById(cfg.notesAreaId);
+    if(!el) return;
+    el.addEventListener("input", function(e){
+      var c = getChar(currentCharId); if(!c) return;
+      c[cfg.notesKey] = e.target.value;
+      persist();
+    });
+  }
+  attachNotes(REALM_CFG.normal);
+  attachNotes(REALM_CFG.abyssal);
+
+  // ---------- backup / restore ----------
+  document.getElementById("backupBtn").addEventListener("click", function(){
+    document.getElementById("backupText").value = JSON.stringify(state);
+    document.getElementById("restoreText").value = "";
+    document.getElementById("backupModal").classList.remove("hidden");
+  });
+  document.getElementById("closeBackup").addEventListener("click", function(){
+    document.getElementById("backupModal").classList.add("hidden");
+  });
+  document.getElementById("copyBackupBtn").addEventListener("click", function(){
+    var text = document.getElementById("backupText").value;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        showToast("Copied — paste it somewhere safe");
+      }).catch(function(){
+        document.getElementById("backupText").select();
+        showToast("Select the text above and copy it manually");
+      });
+    } else {
+      document.getElementById("backupText").select();
+      showToast("Select the text above and copy it manually");
+    }
+  });
+  document.getElementById("restoreBackupBtn").addEventListener("click", function(){
+    var raw = document.getElementById("restoreText").value.trim();
+    if(!raw) return;
+    try{
+      var parsed = JSON.parse(raw);
+      if(!parsed || !Array.isArray(parsed.characters)) throw new Error("bad shape");
+      var oldIds = state.characters.map(function(c){ return c.id; });
+      var newIds = parsed.characters.map(function(c){ return c.id; });
+      var removedIds = oldIds.filter(function(id){ return newIds.indexOf(id) === -1; });
+      state = parsed;
+      if(db){
+        removedIds.forEach(function(id){
+          db.collection("characters").doc(id).delete().catch(function(e){ console.error(e); });
+        });
+      }
+      persist();
+      document.getElementById("backupModal").classList.add("hidden");
+      navigateOverview();
+      render();
+      showToast("Data restored");
+    }catch(e){
+      showToast("That didn't look like a valid backup");
+    }
+  });
+
+  // ---------- modal backdrop click-to-close ----------
+  [document.getElementById("newCharModal"), document.getElementById("deleteModal"), document.getElementById("backupModal")].forEach(function(bd){
+    bd.addEventListener("click", function(e){ if(e.target === bd) bd.classList.add("hidden"); });
+  });
+
+  document.getElementById("rosterSortSelect").addEventListener("change", function(e){
+    rosterSortMode = e.target.value;
+    renderOverview();
+  });
+
+  var MS_FIELD_CLASSES = {"ms-years":"years","ms-days":"days","ms-hours":"hours","ms-minutes":"minutes","ms-seconds":"seconds"};
+  document.getElementById("milestonesList").addEventListener("input", function(e){
+    var c = getChar(currentCharId); if(!c) return;
+    var row = e.target.closest(".milestone-row"); if(!row) return;
+    var data = c.milestones[row.dataset.milestone]; if(!data) return;
+    var field = null;
+    Object.keys(MS_FIELD_CLASSES).forEach(function(cls){ if(e.target.classList.contains(cls)) field = MS_FIELD_CLASSES[cls]; });
+    if(!field) return;
+    var v = parseInt(e.target.value, 10);
+    data[field] = isNaN(v) ? null : Math.max(0, v);
+    persist();
+  });
+  document.getElementById("milestonesList").addEventListener("click", function(e){
+    var btn = e.target.closest(".milestone-achieve-btn");
+    if(!btn || btn.disabled) return;
+    var c = getChar(currentCharId); if(!c) return;
+    var row = btn.closest(".milestone-row"); if(!row) return;
+    var key = row.dataset.milestone;
+    var idx = MILESTONE_DEFS.findIndex(function(d){ return d.key === key; });
+    var data = c.milestones[key]; if(!data) return;
+    if(!data.achieved){
+      for(var i=0;i<idx;i++){
+        if(!c.milestones[MILESTONE_DEFS[i].key].achieved){
+          showToast('Complete "' + MILESTONE_DEFS[i].label + '" first');
+          return;
+        }
+      }
+      data.achieved = true;
+    } else {
+      for(var j=idx;j<MILESTONE_DEFS.length;j++){
+        c.milestones[MILESTONE_DEFS[j].key].achieved = false;
+      }
+    }
+    persist();
+    renderDetail(c);
+  });
+
+  // ---------- boot: connect to Supabase, then load + subscribe ----------
+  initSupabase().then(function(supabase){
+    db = makeDbAdapter(supabase);
+    db.collection("characters").onSnapshot(function(list){
+      state.characters = list;
+      backfillDefaultSkills(state);
+      backfillMilestones(state);
+      backfillAbyssalData(state);
+      render();
+    }, function(err){
+      console.error(err);
+      showToast("Couldn't load your data — check your connection");
+    });
+  }).catch(function(e){
+    console.error(e);
+    showToast("Couldn't connect to the database");
+  });
+})();
+</script>
+</body>
+</html>
