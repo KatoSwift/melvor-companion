@@ -324,6 +324,10 @@
   @media (max-width:560px){
     .app-shell{padding:14px 12px 48px;}
   }
+
+  /* Link back to the swiftunicorn.com app hub (same in every app) */
+  .su-home{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.2px;color:inherit;opacity:.6;text-decoration:none;margin-bottom:4px;}
+  .su-home:hover,.su-home:focus-visible{opacity:1;text-decoration:underline;}
 </style>
 </head>
 <body>
@@ -333,6 +337,7 @@
     <div class="brand">
       <div class="crest">⚔️</div>
       <div>
+        <a class="su-home" href="https://swiftunicorn.com/" title="Back to all apps">&larr; Swift Unicorn</a>
         <h1>Melvor Idle Companion</h1>
         <div class="sub">Character roster &amp; goals</div>
       </div>
